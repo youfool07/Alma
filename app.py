@@ -102,9 +102,10 @@ with st.sidebar:
     st.divider()
     st.metric("Total Masuk / Keluar", f"{sum(in_flows):.0f} / {sum(out_flows):.0f}")
     st.metric("Selisih Neto (Σ bᵢ)", f"{np.sum(res['b']):.2f}")
-    st.success("Sistem Konsisten (rank[A|b] = rank(A) = 3)") if res["consistent"] else st.error(
-        "Sistem Tidak Konsisten (rank[A|b] ≠ rank(A))"
-    )
+    if res["consistent"]:
+        st.success("Sistem Konsisten (rank[A|b] = rank(A) = 3)")
+    else:
+        st.error("Sistem Tidak Konsisten (rank[A|b] ≠ rank(A))")
 
 tab1, tab2, tab3, tab4 = st.tabs(
     [
