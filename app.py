@@ -49,11 +49,15 @@ def gauss_jordan(M):
     return M
 
 
-def gambar_jaringan():
-    """Visualisasi skema 4 simpang satu arah (tanpa angka)."""
-    fig, ax = plt.subplots(figsize=(5.0, 4.0))
-    ax.set_xlim(-2.3, 2.3)
-    ax.set_ylim(-2.3, 2.3)
+def _fmt_num(val):
+    return f"{val:.0f}" if abs(val - round(val)) < 1e-6 else f"{val:.2f}"
+
+
+def gambar_jaringan(masuk, keluar, x):
+    """Visualisasi skema 4 simpang satu arah sesuai input dan nilai x."""
+    fig, ax = plt.subplots(figsize=(5.5, 4.5))
+    ax.set_xlim(-2.6, 2.6)
+    ax.set_ylim(-2.6, 2.6)
     ax.set_aspect("equal")
     ax.axis("off")
 
@@ -71,23 +75,26 @@ def gambar_jaringan():
         ax.annotate("", xy=(mx + dx, my + dy), xytext=(mx - dx, my - dy),
                     arrowprops=dict(arrowstyle="-|>", color="black", lw=1.4))
 
-    ruas = [("A", "B", (0, 1.2)), ("B", "C", (1.25, 0)), ("C", "D", (0, -1.25)), ("D", "A", (-1.25, 0))]
+    ruas = [("A", "B", (0, 1.22)), ("B", "C", (1.35, 0)), ("C", "D", (0, -1.25)), ("D", "A", (-1.35, 0))]
     for i, (u, v, pos) in enumerate(ruas):
         panah(titik[u], titik[v])
-        ax.text(pos[0], pos[1], f"$x_{i+1}$", fontsize=10, ha="center", va="center")
+        ax.text(pos[0], pos[1], f"$x_{i+1}$ = {_fmt_num(x[i])}", fontsize=10, ha="center", va="center")
 
-    for p1, p2 in [
-        ((-2, 1), (-1, 1)), ((-1, 1), (-1, 2)),
-        ((1, 2), (1, 1)), ((1, 1), (2, 1)),
-        ((2, -1), (1, -1)), ((1, -1), (1, -2)),
-        ((-1, -2), (-1, -1)), ((-1, -1), (-2, -1)),
-    ]:
+    eksternal = [
+        ((-2, 1), (-1, 1), (-2.25, 1), masuk[0]),
+        ((-1, 1), (-1, 2), (-1, 2.25), keluar[0]),
+        ((1, 2), (1, 1), (1, 2.25), masuk[1]),
+        ((1, 1), (2, 1), (2.25, 1), keluar[1]),
+        ((2, -1), (1, -1), (2.25, -1), masuk[2]),
+        ((1, -1), (1, -2), (1, -2.25), keluar[2]),
+        ((-1, -2), (-1, -1), (-1, -2.25), masuk[3]),
+        ((-1, -1), (-2, -1), (-2.25, -1), keluar[3]),
+    ]
+    for p1, p2, pos, val in eksternal:
         panah(p1, p2)
+        ax.text(pos[0], pos[1], _fmt_num(val), fontsize=10, ha="center", va="center")
 
     return fig
-
-
-st.pyplot(gambar_jaringan())
 
 
 st.subheader("1. Input Arus Kendaraan Eksternal (kendaraan/menit)")
@@ -156,15 +163,38 @@ if rank_A == rank_aug:
     else:
         st.warning(f"Ada arus negatif! Agar semua arus >= 0, pilih t >= {t_min:.1f}.")
 
+    fig = gambar_jaringan(masuk, keluar, x)
+    st.pyplot(fig)
+    plt.close(fig)
     st.bar_chart(hasil_df.set_index("Ruas Jalan"))
 else:
     st.error("Sistem tidak konsisten (total masuk != total keluar).")
     x_ls, _, _, _ = np.linalg.lstsq(A, b, rcond=None)
-    st.write("Pendekatan solusi kuadrat terkecil (least squares):")
+    Ax_hat = A @ x_ls
+    r = b - Ax_hat
+    norm_r = float(np.linalg.norm(r))
+
+    st.write("Pendekatan solusi kuadrat terkecil (least squares) x̂:")
     st.dataframe(
         pd.DataFrame({
             "Ruas Jalan": ["x1 (A -> B)", "x2 (B -> C)", "x3 (C -> D)", "x4 (D -> A)"],
-            "Perkiraan Arus": np.round(x_ls, 2),
+            "Perkiraan Arus (x̂)": np.round(x_ls, 2),
         }),
         hide_index=True,
     )
+
+    st.write("Vektor residual **r = b − Ax̂**:")
+    st.dataframe(
+        pd.DataFrame({
+            "Simpang": ["A", "B", "C", "D"],
+            "b": np.round(b, 2),
+            "Ax̂": np.round(Ax_hat, 2),
+            "r = b − Ax̂": np.round(r, 2),
+        }),
+        hide_index=True,
+    )
+    st.write(f"Norma residual **||r|| = {norm_r:.4f}**")
+
+    fig = gambar_jaringan(masuk, keluar, x_ls)
+    st.pyplot(fig)
+    plt.close(fig)
