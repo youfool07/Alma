@@ -75,10 +75,15 @@ def gambar_jaringan(masuk, keluar, x):
         ax.annotate("", xy=(mx + dx, my + dy), xytext=(mx - dx, my - dy),
                     arrowprops=dict(arrowstyle="-|>", color="black", lw=1.4))
 
-    ruas = [("A", "B", (0, 1.22)), ("B", "C", (1.35, 0)), ("C", "D", (0, -1.25)), ("D", "A", (-1.35, 0))]
-    for i, (u, v, pos) in enumerate(ruas):
+    ruas = [
+        ("A", "B", (0, 1.22), "center"),
+        ("B", "C", (1.15, 0), "left"),
+        ("C", "D", (0, -1.25), "center"),
+        ("D", "A", (-1.15, 0), "right"),
+    ]
+    for i, (u, v, pos, align) in enumerate(ruas):
         panah(titik[u], titik[v])
-        ax.text(pos[0], pos[1], f"$x_{i+1}$ = {_fmt_num(x[i])}", fontsize=10, ha="center", va="center")
+        ax.text(pos[0], pos[1], f"$x_{i+1}$ = {_fmt_num(x[i])}", fontsize=10, ha=align, va="center")
 
     eksternal = [
         ((-2, 1), (-1, 1), (-2.25, 1), masuk[0]),
